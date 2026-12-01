@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
+</head>
+<body>
+<title>BingBong</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: a ping-pong table — home is one centered "serve", results is a header rail over a grid of places to send the ball */
+:root{
+  --bg:#0b1220;
+  --surface:#121b2e;
+  --fg:#e8eefc;
+  --muted:#93a1bd;
+  --line:#24314d;
+  --table:#3b8bff;
+  --ball:#3b8bff;
+  --ball-ink:#ffffff;
+  --focus:#6aa8ff;
+  color-scheme:dark;
+  --display:"Fredoka","Trebuchet MS",system-ui,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* ---------- logo ---------- */
+.logo{font-family:var(--display);font-weight:700;letter-spacing:-.01em;display:inline-flex;align-items:baseline;gap:.05em;color:var(--table);text-decoration:none;line-height:1}
+.logo .b2{color:var(--ball-ink)}
+.logo .ball{display:inline-block;width:.42em;height:.42em;border-radius:50%;background:var(--ball);margin:0 .06em;transform:translateY(-.55em);box-shadow:inset -.06em -.06em 0 rgba(0,0,0,.15)}
+.home .ball{animation:bounce 1.1s cubic-bezier(.5,0,.5,1) infinite}
+@keyframes bounce{0%,100%{transform:translateY(-.9em)}50%{transform:translateY(-.05em)}}
+@media (prefers-reduced-motion:reduce){.home .ball{animation:none}}
+
+/* ---------- home ---------- */
+.home{min-height:100%;display:flex;flex-direction:column}
+.home main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding-block:48px 32px}
+.home .logo{font-size:clamp(56px,13vw,104px)}
+.tag{font-family:var(--display);font-weight:500;color:var(--muted);font-size:18px;margin-top:-14px;letter-spacing:.02em}
+
+form.search{width:100%;max-width:620px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.box{width:100%;display:flex;align-items:center;gap:10px;background:var(--surface);border:2px solid var(--line);border-radius:999px;padding:6px 6px 6px 20px;transition:border-color .15s,box-shadow .15s}
+.box:focus-within{border-color:var(--table);box-shadow:0 4px 22px rgba(59,139,255,.25)}
+.box svg{flex:none;color:var(--muted)}
+.box input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--fg);font:inherit;font-size:17px;padding:10px 0}
+.box .go{flex:none;border:0;border-radius:999px;background:var(--table);color:#ffffff;font-family:var(--display);font-weight:600;font-size:16px;padding:10px 20px;cursor:pointer}
+.box .go:hover{filter:brightness(1.08)}
+.clear{flex:none;border:0;background:transparent;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:4px 6px;border-radius:50%}
+
+.actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-weight:500;padding:9px 16px;border-radius:10px;cursor:pointer}
+.btn:hover{border-color:var(--table)}
+
+.recent{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:620px}
+.chip{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;padding:4px 10px;border-radius:999px;cursor:pointer;border:1px dashed var(--line)}
+.chip:hover{color:var(--fg);border-color:var(--table)}
+
+footer{padding-block:18px;color:var(--muted);font-size:12.5px;text-align:center;border-top:1px solid var(--line)}
+
+/* ---------- results ---------- */
+.results{min-height:100%}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.bar .inner{display:flex;align-items:center;gap:20px;padding-block:14px;max-width:1040px;margin:0 auto;flex-wrap:wrap}
+.bar .logo{font-size:30px;cursor:pointer;background:none;border:0;padding:0}
+.bar form.search{flex:1;min-width:240px;max-width:640px}
+.bar .box{padding:4px 4px 4px 16px}
+.bar .box input{font-size:16px;padding:8px 0}
+.bar .box .go{padding:8px 16px;font-size:15px}
+
+.res{max-width:1040px;margin:0 auto;padding-block:20px 48px;display:flex;flex-direction:column;gap:22px}
+.stats{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.stats b{color:var(--fg);font-weight:600}
+
+.top{display:block;text-decoration:none;background:var(--surface);border:2px solid var(--table);border-radius:16px;padding:20px 22px;transition:transform .12s}
+.top:hover{transform:translateY(-2px)}
+.top .k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--table);font-weight:600}
+.top .t{font-family:var(--display);font-weight:600;font-size:24px;line-height:1.2;margin-top:4px;overflow-wrap:anywhere}
+.top .u{color:var(--muted);font-size:13px;margin-top:4px;overflow-wrap:anywhere}
+
+h2{font-family:var(--display);font-weight:600;font-size:18px;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.card{display:flex;gap:14px;align-items:flex-start;text-decoration:none;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.card:hover{border-color:var(--table)}
+.card .ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--bg);color:var(--table)}
+.card .txt{min-width:0}
+.card .n{font-weight:600}
+.card .d{color:var(--muted);font-size:13px;line-height:1.4}
+.hint{color:var(--muted);font-size:13px}
+
+/* live results */
+.answer{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--table);border-radius:12px;padding:16px 18px;max-width:720px}
+.answer .k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--table);font-weight:600;margin-bottom:6px}
+.answer p{margin:0;line-height:1.6}
+.list{display:flex;flex-direction:column;gap:26px;max-width:720px}
+.hit{min-width:0}
+.hit .site{display:flex;align-items:center;gap:10px;color:var(--fg);font-size:13.5px}
+.hit .fav{flex:none;width:28px;height:28px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;font-family:var(--display);font-weight:600;color:var(--table);font-size:14px;text-transform:uppercase}
+.hit .site small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.hit a.title{display:inline-block;margin-top:6px;color:#8ab4ff;font-size:20px;line-height:1.3;text-decoration:none;font-weight:500}
+.hit a.title:hover{text-decoration:underline}
+.hit a.title:visited{color:#c58af9}
+.hit p{margin:4px 0 0;color:var(--muted);line-height:1.55}
+.skel{display:flex;flex-direction:column;gap:10px;max-width:720px}
+.skel i{display:block;height:14px;border-radius:7px;background:var(--line);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.skel i{animation:none}}
+.note{color:var(--muted);font-size:12.5px;max-width:720px}
+.err{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;max-width:720px}
+.err button{margin-top:10px}
+</style>
+
+<div id="home" class="home">
+  <main class="wrap">
+    <span class="logo" aria-label="BingBong">Bing<span class="ball" aria-hidden="true"></span><span class="b2">Bong</span></span>
+    <div class="tag">the search engine</div>
+    <form class="search" id="homeForm" role="search">
+      <div class="box">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="homeQ" type="search" placeholder="Search anything…" autocomplete="off" aria-label="Search">
+        <button class="go" type="submit">Bong it</button>
+      </div>
+      <div class="actions">
+        <button class="btn" type="submit">BingBong Search</button>
+        <button class="btn" type="button" id="lucky">I'm Feeling Bouncy</button>
+      </div>
+    </form>
+    <div class="recent" id="recent" aria-label="Recent searches"></div>
+  </main>
+  <footer class="wrap">BingBong serves your query to the best places on the web. Results open in a new tab.</footer>
+</div>
+
+<div id="results" class="results" hidden>
+  <div class="bar"><div class="inner wrap">
+    <button class="logo" id="homeBtn" aria-label="BingBong home">Bing<span class="ball" aria-hidden="true"></span><span class="b2">Bong</span></button>
+    <form class="search" id="resForm" role="search">
+      <div class="box">
+        <input id="resQ" type="search" autocomplete="off" aria-label="Search">
+        <button class="clear" type="button" id="clearBtn" aria-label="Clear search">×</button>
+        <button class="go" type="submit">Bong it</button>
+      </div>
+    </form>
+  </div></div>
+  <div class="res wrap">
+    <div class="stats" id="stats"></div>
+    <div id="live"></div>
+    <a class="top" id="topHit" target="_blank" rel="noopener" hidden>
+      <div class="k">Top result · Web</div>
+      <div class="t" id="topT"></div>
+      <div class="u" id="topU"></div>
+    </a>
+    <h2>Search it somewhere else too</h2>
+    <div class="grid" id="grid"></div>
+    <div class="hint">Tip: press <b>/</b> to jump to the search box.</div>
+  </div>
+</div>
+
+<script>
+const ICONS={
+  web:'<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-9 9h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/>',
+  img:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+  vid:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3Z"/>',
+  news:'<rect x="3" y="4" width="15" height="16" rx="2"/><path d="M18 8h3v10a2 2 0 0 1-2 2M7 8h7M7 12h7M7 16h4"/>',
+  wiki:'<path d="M4 5h5M15 5h5M5.5 5l4 14 2.5-8 2.5 8 4-14"/>',
+  map:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  chat:'<path d="M4 5h16v11H9l-5 4Z"/>',
+  shop:'<path d="M5 8h14l-1 12H6Z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+  code:'<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>'
+};
+const enc=encodeURIComponent;
+const DEST=[
+  {n:"Google",d:"The classic web index",i:"web",u:q=>`https://www.google.com/search?q=${enc(q)}`},
+  {n:"Bing",d:"BingBong's distant cousin",i:"web",u:q=>`https://www.bing.com/search?q=${enc(q)}`},
+  {n:"Images",d:"Pictures, photos and art",i:"img",u:q=>`https://duckduckgo.com/?q=${enc(q)}&ia=images&iax=images`},
+  {n:"Videos",d:"Search on YouTube",i:"vid",u:q=>`https://www.youtube.com/results?search_query=${enc(q)}`},
+  {n:"News",d:"Latest headlines",i:"news",u:q=>`https://news.google.com/search?q=${enc(q)}`},
+  {n:"Wikipedia",d:"The encyclopedia",i:"wiki",u:q=>`https://en.wikipedia.org/w/index.php?search=${enc(q)}`},
+  {n:"Maps",d:"Places and directions",i:"map",u:q=>`https://www.openstreetmap.org/search?query=${enc(q)}`},
+  {n:"Reddit",d:"What people are saying",i:"chat",u:q=>`https://www.reddit.com/search/?q=${enc(q)}`},
+  {n:"Shopping",d:"Compare prices",i:"shop",u:q=>`https://www.google.com/search?tbm=shop&q=${enc(q)}`},
+  {n:"Code",d:"Repositories on GitHub",i:"code",u:q=>`https://github.com/search?q=${enc(q)}&type=repositories`}
+];
+const BOUNCY=["why do cats knead","how far away is the moon","best ping pong serve","how do volcanoes form","oldest tree in the world","how to make sourdough starter","what is a group of owls called","how do noise cancelling headphones work","tallest waterfall on earth","why is the sky blue"];
+
+const $=id=>document.getElementById(id);
+const store={get(){try{return JSON.parse(localStorage.getItem("bb-recent")||"[]")}catch(e){return[]}},
+  set(v){try{localStorage.setItem("bb-recent",JSON.stringify(v))}catch(e){}}};
+
+function renderRecent(){
+  const r=store.get(), el=$("recent");
+  el.innerHTML="";
+  r.forEach(q=>{const b=document.createElement("button");b.className="chip";b.type="button";b.textContent=q;b.onclick=()=>search(q);el.appendChild(b)});
+}
+function remember(q){
+  const r=store.get().filter(x=>x.toLowerCase()!==q.toLowerCase());
+  r.unshift(q);store.set(r.slice(0,6));
+}
+function svg(p){return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`}
+
+let samplerP=null, ctl=null;
+function getSampler(){ if(!samplerP) samplerP=(window.claude?.use?window.claude.use("sample"):Promise.resolve(null)).catch(()=>null); return samplerP; }
+getSampler();
+let sampleOff=false;
+
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function host(u){try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return""}}
+function showFallback(q,show){
+  const t=$("topHit"); t.hidden=!show;
+  t.href=`https://duckduckgo.com/?q=${enc(q)}`; $("topT").textContent=`Search the web for “${q}”`; $("topU").textContent="duckduckgo.com · private web results";
+}
+function skeleton(){
+  const s=el("div","skel");
+  [60,95,80,0,40,90,70].forEach(w=>{const i=el("i");if(!w){i.style.background="transparent"}i.style.width=(w||10)+"%";s.appendChild(i)});
+  return s;
+}
+
+const PROMPT=q=>`You are BingBong, a web search engine. The user searched for: "${q}"
+
+Return search results like Google would, based on your knowledge. Reply with only JSON in this shape:
+{"answer":"2-3 sentence direct answer or overview of the query (empty string if the query is just a website name)","results":[{"title":"page title","url":"https://...","snippet":"1-2 sentence description of what the page contains"}]}
+
+Rules:
+- Give 6 to 8 results, most relevant first.
+- Only use URLs you are highly confident really exist: official sites, homepages, well-known Wikipedia articles, major reference or news sites. Prefer a site's homepage or a stable section over a deep link you are unsure of.
+- Every url must start with https://.
+- Keep titles under 70 characters and snippets under 180 characters.`;
+
+async function runLive(q,t0){
+  const live=$("live"); live.innerHTML="";
+  showFallback(q,false);
+  const sample=await getSampler();
+  if(!sample||sampleOff){ $("stats").textContent="Instant results aren't available here, so try one of the places below."; showFallback(q,true); return; }
+  live.appendChild(skeleton());
+  ctl?.abort(); ctl=new AbortController(); const mine=ctl;
+  try{
+    const data=await sample.json(PROMPT(q),{modelTier:"quick",signal:mine.signal,cache:{gcTime:600000}});
+    if(mine!==ctl) return;
+    live.innerHTML="";
+    const results=(Array.isArray(data?.results)?data.results:[]).filter(r=>r&&typeof r.url==="string"&&/^https:\/\//.test(r.url)&&r.title).slice(0,10);
+    const secs=((performance.now()-t0)/1000).toFixed(2);
+    $("stats").innerHTML=""; $("stats").append("About ",el("b",null,String(results.length))," results (",secs," seconds)");
+    const wrap=el("div"); wrap.style.cssText="display:flex;flex-direction:column;gap:24px";
+    if(data?.answer&&String(data.answer).trim()){
+      const a=el("div","answer"); a.append(el("div","k","BingBong answer"),el("p",null,String(data.answer))); wrap.appendChild(a);
+    }
+    const list=el("div","list");
+    results.forEach(r=>{
+      const h=el("div","hit"), d=host(r.url);
+      const site=el("div","site"); const fav=el("span","fav",(d[0]||"•"));
+      const nm=el("div"); nm.append(el("span",null,d)); const sm=el("small",null,r.url); nm.appendChild(sm);
+      site.append(fav,nm);
+      const a=el("a","title",String(r.title)); a.href=r.url; a.target="_blank"; a.rel="noopener";
+      h.append(site,a); if(r.snippet) h.appendChild(el("p",null,String(r.snippet)));
+      list.appendChild(h);
+    });
+    if(!results.length) list.appendChild(el("p","hint","No results bounced back. Try different words, or one of the places below."));
+    wrap.appendChild(list);
+    wrap.appendChild(el("div","note","Results are written by Claude from what it knows, not crawled live, so a link can occasionally be outdated. For breaking news, use the places below."));
+    live.appendChild(wrap);
+  }catch(e){
+    if(mine!==ctl||e?.code==="cancelled") return;
+    live.innerHTML="";
+    if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(e?.code)){
+      sampleOff=true; $("stats").textContent="Instant results are turned off, so try one of the places below."; showFallback(q,true); return;
+    }
+    const box=el("div","err");
+    box.appendChild(el("div",null,e?.code==="rate_limited"?"BingBong is getting a lot of searches right now. Wait a moment and try again.":e?.code==="session_expired"?"Sign in to Claude again to get instant results.":"The results didn't come back. Try again."));
+    const b=el("button","btn","Try again"); b.type="button"; b.onclick=()=>runLive(q,performance.now());
+    box.appendChild(b); live.appendChild(box); $("stats").textContent=""; showFallback(q,true);
+  }
+}
+
+function search(q){
+  q=(q||"").trim(); if(!q){ $("homeQ").focus(); return; }
+  const t0=performance.now();
+  remember(q);
+  $("home").hidden=true; $("results").hidden=false;
+  $("resQ").value=q;
+  $("stats").textContent="Bouncing…";
+  $("grid").innerHTML=DEST.map(d=>`<a class="card" target="_blank" rel="noopener" href="${d.u(q)}"><span class="ic">${svg(ICONS[d.i])}</span><span class="txt"><span class="n">${d.n}</span><br><span class="d">${d.d}</span></span></a>`).join("");
+  document.title=`${q} - BingBong`;
+  window.scrollTo(0,0);
+  runLive(q,t0);
+}
+function goHome(){
+  $("results").hidden=true; $("home").hidden=false; $("homeQ").value="";
+  document.title="BingBong"; renderRecent(); $("homeQ").focus();
+}
+
+$("homeForm").addEventListener("submit",e=>{e.preventDefault();search($("homeQ").value)});
+$("resForm").addEventListener("submit",e=>{e.preventDefault();search($("resQ").value)});
+$("lucky").onclick=()=>{const q=BOUNCY[Math.floor(Math.random()*BOUNCY.length)];$("homeQ").value=q;search(q)};
+$("homeBtn").onclick=goHome;
+$("clearBtn").onclick=()=>{$("resQ").value="";$("resQ").focus()};
+document.addEventListener("keydown",e=>{
+  if(e.key==="/"&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();($("results").hidden?$("homeQ"):$("resQ")).focus()}
+});
+renderRecent();
+</script>
+
+</body>
+</html>
